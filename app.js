@@ -41,6 +41,10 @@
     maxSpeedOut: $('maxSpeedOut'),
     turnMax: $('turnMax'),
     turnMaxOut: $('turnMaxOut'),
+    spVal: $('spVal'),
+    spOut: $('spOut'),
+    siVal: $('siVal'),
+    siOut: $('siOut'),
     invertSteer: $('invertSteer'),
     btnDemo: $('btnDemo'),
     btnClearLog: $('btnClearLog'),
@@ -72,7 +76,10 @@
     sending: false,
     mock: null,
     joy: { active: false, nx: 0, ny: 0, pointerId: null },
-    settings: { maxSpeed: Core.DEFAULT_MAX_SPEED, turnMax: Core.DEFAULT_TURN_MAX, invertSteer: false },
+    settings: {
+      maxSpeed: Core.DEFAULT_MAX_SPEED, turnMax: Core.DEFAULT_TURN_MAX,
+      invertSteer: false, sp: 0.040, si: 0.015
+    },
     logLines: [],
     wakeLock: null
   };
@@ -312,6 +319,10 @@
     els.maxSpeedOut.textContent = state.settings.maxSpeed + ' mm/s';
     els.turnMax.value = String(state.settings.turnMax);
     els.turnMaxOut.textContent = state.settings.turnMax + ' mm/s';
+    els.spVal.value = String(state.settings.sp);
+    els.spOut.textContent = Number(state.settings.sp).toFixed(4);
+    els.siVal.value = String(state.settings.si);
+    els.siOut.textContent = Number(state.settings.si).toFixed(4);
     els.invertSteer.checked = state.settings.invertSteer;
     updateRcReadout();
   }
@@ -452,6 +463,24 @@
     }
 
     log('← ' + text);
+
+    // 固件 ? / 参数修改回显：# KP=... SP=... SI=...，同步速度外环滑块
+    if (text.indexOf('# KP=') === 0) {
+      var msp = /(?:^|\s)SP=([+-]?[\d.]+)/.exec(text);
+      var msi = /(?:^|\s)SI=([+-]?[\d.]+)/.exec(text);
+      var psp = msp ? parseFloat(msp[1]) : NaN;
+      var psi = msi ? parseFloat(msi[1]) : NaN;
+      if (Number.isFinite(psp)) {
+        state.settings.sp = psp;
+        els.spVal.value = String(psp);
+        els.spOut.textContent = psp.toFixed(4);
+      }
+      if (Number.isFinite(psi)) {
+        state.settings.si = psi;
+        els.siVal.value = String(psi);
+        els.siOut.textContent = psi.toFixed(4);
+      }
+    }
 
     if (text.indexOf('# ARMED') === 0) {
       applyMode(1);
@@ -656,6 +685,7 @@
           ' 通知=' + shortUuid(res.pair.rx.uuid));
       updateAll();
       enqueueCommand('TELEM 1');
+      enqueueCommand('?');
       enqueueCommand('RTURN ' + state.settings.turnMax);
       toast('已连接，等待遥测…');
     });
@@ -707,6 +737,7 @@
     log('进入演示模式：内置模拟固件，不连接真实蓝牙');
     updateAll();
     enqueueCommand('TELEM 1');
+    enqueueCommand('?');
     enqueueCommand('RTURN ' + state.settings.turnMax);
     toast('演示模式：点“启动平衡”体验遥控', 'info');
   }
@@ -928,6 +959,32 @@
           enqueueCommand('RTURN ' + state.settings.turnMax);
         }
       }, 220);
+    });
+
+    var spTimer = null;
+    els.spVal.addEventListener('input', function () {
+      var v = parseFloat(els.spVal.value);
+      state.settings.sp = Number.isFinite(v) ? v : 0.04;
+      els.spOut.textContent = state.settings.sp.toFixed(4);
+      clearTimeout(spTimer);
+      spTimer = setTimeout(function () {
+        if (state.connected) {
+          enqueueCommand('SP ' + state.settings.sp.toFixed(4));
+        }
+      }, 250);
+    });
+
+    var siTimer = null;
+    els.siVal.addEventListener('input', function () {
+      var v = parseFloat(els.siVal.value);
+      state.settings.si = Number.isFinite(v) ? v : 0.015;
+      els.siOut.textContent = state.settings.si.toFixed(4);
+      clearTimeout(siTimer);
+      siTimer = setTimeout(function () {
+        if (state.connected) {
+          enqueueCommand('SI ' + state.settings.si.toFixed(4));
+        }
+      }, 250);
     });
 
     els.invertSteer.addEventListener('change', function () {

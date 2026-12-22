@@ -200,11 +200,22 @@ test('模拟器：松手斜坡减速、DISARM 清零、RTURN 限幅', () => {
   assert.strictEqual(fw.state().vTarget, 200);
   fw.command('RC 0 0');
   step(50);
-  assert(fw.state().vTarget > 100 && fw.state().vTarget < 200,
-         'smooth release, got ' + fw.state().vTarget);
-  for (let i = 0; i < 10; i++) { fw.command('RC 0 0'); step(50); }
+  // 减速斜坡 300 mm/s^2：50 ms 降 15 mm/s，而不是加速时的 50 mm/s
+  assert(Math.abs(fw.state().vTarget - 185) <= 1,
+         'release uses slower decel ramp, got ' + fw.state().vTarget);
+  for (let i = 0; i < 20; i++) { fw.command('RC 0 0'); step(50); }
   assert.strictEqual(fw.state().vTarget, 0);
   assert.strictEqual(fw.state().active, true);
+
+  // 速度环调参命令 SP / SI：修改后 ? 回读带出最新值
+  const p1 = fw.command('SP 0.0300');
+  assert(p1[0].includes('SP=0.0300'), p1[0]);
+  const p2 = fw.command('SI 0.0030');
+  assert(p2[0].includes('SP=0.0300') && p2[0].includes('SI=0.0030'), p2[0]);
+  assert.strictEqual(fw.state().sp, 0.03);
+  assert.strictEqual(fw.state().si, 0.003);
+  assert(fw.command('?')[0].includes('SI=0.0030'));
+  assert(fw.command('SI abc')[0].includes('需要一个数值'));
 
   const t1 = fw.command('RTURN 9999');
   assert(t1[0].includes('RTURN=300'));

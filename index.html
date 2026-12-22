@@ -125,6 +125,18 @@
             <label for="turnMax">转向力度 RTURN <output id="turnMaxOut">80 mm/s</output></label>
             <input id="turnMax" type="range" min="20" max="300" step="10" value="80">
           </div>
+          <div class="field">
+            <label for="spVal">速度外环 SP <output id="spOut">0.0400</output></label>
+            <input id="spVal" type="range" min="0" max="0.1" step="0.0005" value="0.04">
+          </div>
+          <div class="field">
+            <label for="siVal">速度外环 SI <output id="siOut">0.0150</output></label>
+            <input id="siVal" type="range" min="0" max="0.02" step="0.0005" value="0.015">
+          </div>
+          <p class="help-note">
+            松手后前后震荡：先减小 SI（例如先试 0.003 或更小）；加减速时车身前后抢动：
+            减小 SP。连接后会自动读取固件当前值，拖动后立即下发（写入固件 RAM，断电恢复默认）。
+          </p>
           <label class="check">
             <input id="invertSteer" type="checkbox">
             <span>反转左右转向（推右却左转时勾选）</span>

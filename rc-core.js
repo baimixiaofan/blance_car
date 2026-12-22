@@ -147,6 +147,8 @@
       vTarget: 0,
       turn: 0,
       turnMax: DEFAULT_TURN_MAX,
+      sp: 0.040,
+      si: 0.015,
       vLeft: 0,
       vRight: 0,
       dutyLeft: 0,
@@ -154,6 +156,12 @@
       count: 0,
       rxBytes: 0
     };
+
+    function paramsLine() {
+      return '# KP=36.000 KI=1.200 KD=3.500 NULL=0.00 SP=' + st.sp.toFixed(4) +
+        ' SI=' + st.si.toFixed(4) + ' V=' + st.vTarget.toFixed(1) +
+        ' DIR=+1 WKP=1.000 WKI=8.000 RTURN=' + Math.round(st.turnMax);
+    }
 
     function command(line) {
       var raw = String(line || '').trim();
@@ -190,6 +198,16 @@
                    ' 差速±' + Math.round(st.turnMax) + ' mm/s，超时 ' +
                    RC_TIMEOUT_MS + 'ms 归零');
         }
+        return out;
+      }
+      if (cmd === 'SP' || cmd === 'SI') {
+        var pv = parseFloat(arg1);
+        if (!Number.isFinite(pv)) {
+          out.push('# ' + cmd + ' 需要一个数值');
+          return out;
+        }
+        if (cmd === 'SP') { st.sp = pv; } else { st.si = pv; }
+        out.push(paramsLine());
         return out;
       }
       if (cmd === 'RTURN') {
@@ -242,9 +260,7 @@
         return out;
       }
       if (cmd === '?') {
-        out.push('# KP=36.000 KI=1.200 KD=3.500 NULL=0.00 SP=0.0400 SI=0.0150 ' +
-                 'V=' + st.vTarget.toFixed(1) + ' DIR=+1 WKP=1.000 WKI=8.000 ' +
-                 'RTURN=' + Math.round(st.turnMax) + ' (演示)');
+        out.push(paramsLine());
         return out;
       }
       if (cmd === 'V') {
@@ -284,7 +300,9 @@
 
       var targetV = st.active ? st.vCmd : 0;
       var targetTurn = st.active ? (st.steerCmd / STEER_MAX) * st.turnMax : 0;
-      st.vTarget = clamp(slew(st.vTarget, targetV, 1000 * dtMs / 1000),
+      // 与平台固件一致：加速 1000 mm/s²，朝 0 / 更小速度回退用 300 mm/s²
+      var vRate = Math.abs(targetV) < Math.abs(st.vTarget) ? 300 : 1000;
+      st.vTarget = clamp(slew(st.vTarget, targetV, vRate * dtMs / 1000),
                          -V_MAX, V_MAX);
       st.turn = clamp(slew(st.turn, targetTurn, 800 * dtMs / 1000),
                       -st.turnMax, st.turnMax);
@@ -328,7 +346,8 @@
     function state() {
       return {
         mode: st.mode, active: st.active, vTarget: st.vTarget,
-        turn: st.turn, turnMax: st.turnMax, telemOn: st.telemOn
+        turn: st.turn, turnMax: st.turnMax, sp: st.sp, si: st.si,
+        telemOn: st.telemOn
       };
     }
 
