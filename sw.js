@@ -6,7 +6,7 @@
  */
 'use strict';
 
-var CACHE = 'balance-rc-v2';
+var CACHE = 'balance-rc-v3';
 var CACHE_PREFIX = 'balance-rc-';
 var ASSETS = [
   './',
