@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1118">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="通过 JDY-33 蓝牙串口遥控两轮平衡车前进、后退和转向">
+  <title>平衡车遥控</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="34" height="34">
+            <circle cx="24" cy="24" r="22" fill="rgba(34,211,166,.12)" stroke="rgba(34,211,166,.45)" stroke-width="1.5"/>
+            <rect x="11" y="20" width="26" height="8" rx="4" fill="#e8f0f7"/>
+            <circle cx="16" cy="31" r="4.2" fill="#22d3a6"/>
+            <circle cx="32" cy="31" r="4.2" fill="#22d3a6"/>
+            <circle cx="24" cy="13" r="2.6" fill="#38bdf8"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>平衡车遥控</h1>
+          <div class="conn" id="connRow">
+            <span class="dot" id="connDot"></span>
+            <span id="connText">未连接</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-btns">
+        <button id="btnInstall" class="btn ghost small" type="button" hidden>安装</button>
+        <button id="btnConnect" class="btn primary" type="button">连接蓝牙</button>
+      </div>
+    </header>
+
+    <div id="envWarning" class="warn-banner" hidden></div>
+
+    <main class="main">
+      <section class="card status-card">
+        <div class="status-top">
+          <div class="mode-wrap">
+            <span class="mode-badge" id="modeBadge">未连接</span>
+            <span class="device-name" id="deviceName">—</span>
+          </div>
+          <div class="metrics">
+            <div class="metric">
+              <span>倾角</span>
+              <b id="mPitch">--</b>
+            </div>
+            <div class="metric">
+              <span>左轮速</span>
+              <b id="mVl">--</b>
+            </div>
+            <div class="metric">
+              <span>右轮速</span>
+              <b id="mVr">--</b>
+            </div>
+            <div class="metric">
+              <span>占空比 L/R</span>
+              <b id="mDuty">--</b>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="btnArm" class="btn success" type="button" disabled>启动平衡</button>
+          <button id="btnZero" class="btn" type="button" disabled>停车归零</button>
+          <button id="btnStop" class="btn danger" type="button" disabled>紧急下电</button>
+        </div>
+
+        <div class="meta-row">
+          <span id="telemAge">遥测：--</span>
+          <span id="targetReadout">给定：--</span>
+        </div>
+        <p class="hint" id="hint">先给小车通电，再点右上角“连接蓝牙”（JDY-33-BLE）。</p>
+      </section>
+
+      <section class="card drive-card" id="driveCard">
+        <div class="section-head">
+          <h2>驾驶</h2>
+          <span class="pill" id="driveBadge">未上电</span>
+        </div>
+        <div class="drive-grid">
+          <div id="joystick" class="joystick" role="application" aria-label="驾驶摇杆">
+            <div class="joy-ring"></div>
+            <div class="joy-axis joy-axis-h"></div>
+            <div class="joy-axis joy-axis-v"></div>
+            <div id="joyKnob" class="joy-knob"></div>
+            <span class="joy-tag t-up">前进</span>
+            <span class="joy-tag t-down">后退</span>
+            <span class="joy-tag t-left">左转</span>
+            <span class="joy-tag t-right">右转</span>
+            <div class="joy-lock" id="joyLock">启动平衡后可用</div>
+          </div>
+          <div class="readouts">
+            <div class="readout">
+              <span>速度给定</span>
+              <b id="rV">0</b>
+              <small>mm/s</small>
+            </div>
+            <div class="readout">
+              <span>转向</span>
+              <b id="rS">0</b>
+              <small>‰</small>
+            </div>
+            <p class="safety-note">松手立即发送归零<br>失联 400 ms 固件自动停车</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <details id="settingsDetails">
+          <summary>参数与演示</summary>
+          <div class="field">
+            <label for="maxSpeed">油门上限 <output id="maxSpeedOut">150 mm/s</output></label>
+            <input id="maxSpeed" type="range" min="50" max="300" step="10" value="150">
+          </div>
+          <div class="field">
+            <label for="turnMax">转向力度 RTURN <output id="turnMaxOut">80 mm/s</output></label>
+            <input id="turnMax" type="range" min="20" max="300" step="10" value="80">
+          </div>
+          <label class="check">
+            <input id="invertSteer" type="checkbox">
+            <span>反转左右转向（推右却左转时勾选）</span>
+          </label>
+          <div class="row-btns">
+            <button id="btnDemo" class="btn ghost small" type="button">演示模式</button>
+            <button id="btnClearLog" class="btn ghost small" type="button">清空日志</button>
+          </div>
+        </details>
+      </section>
+
+      <section class="card help-card">
+        <details>
+          <summary>使用步骤与安全</summary>
+          <ol class="help-list">
+            <li>小车先上电（等 1 秒模块切到 115200），再点“连接蓝牙”选择 <b>JDY-33-BLE</b>。</li>
+            <li>把车扶稳直立，点“<b>启动平衡</b>”，固件检查姿态通过后进入平衡中。</li>
+            <li>在摇杆区拖动：上下前进/后退，左右差速转向；<b>松手即回中并发送 RC 0 0</b>。</li>
+            <li>异常时点“<b>紧急下电</b>”（DISARM），电机立即停止输出。</li>
+          </ol>
+          <p class="help-note">
+            安全机制：固件只接受已进入平衡模式后的 RC 命令，不会因遥控自动上电；
+            400 ms 收不到新命令自动把速度和转向归零并继续平衡；速度硬上限 ±300 mm/s。
+            手机切后台或断链时同样触发固件超时。
+          </p>
+          <p class="help-note" id="envNote">
+            需要 Android Chrome/Edge 等支持 Web Bluetooth 的浏览器，并通过 <b>HTTPS</b> 或
+            <b>localhost</b> 打开本页面；普通局域网 http 地址无法使用蓝牙。首次使用前请阅读
+            <code>doc/remote_control.md</code>。
+          </p>
+        </details>
+      </section>
+
+      <section class="card log-card" id="logCard">
+        <div class="section-head">
+          <h2>日志</h2>
+          <button id="btnToggleLog" class="btn ghost small" type="button">收起</button>
+        </div>
+        <pre id="log" class="log" aria-live="polite"></pre>
+      </section>
+
+      <footer class="foot">
+        JDY-33-BLE · 115200 8N1 · 协议 RC / RTURN / BALANCE / DISARM
+      </footer>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./rc-core.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
