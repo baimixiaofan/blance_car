@@ -4,6 +4,9 @@
 连接 `JDY-33-BLE`，通过蓝牙串口向固件发送 `RC` / `BALANCE` / `DISARM`，显示
 10 Hz 遥测并提供虚拟摇杆。协议与安全设计见 [`../doc/remote_control.md`](../doc/remote_control.md)。
 
+> **当前已部署地址**：<https://baimixiaofan.github.io/blance_car/>
+> （GitHub Pages，`gh-pages` 分支根目录即本目录 `app/` 的内容，HTTPS 已强制启用。）
+
 ## 目录
 
 | 文件 | 说明 |
